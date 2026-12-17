@@ -1,14 +1,17 @@
 # Docs
 
-How the product works today, why it was built this way, and the plans for what's being built now. The full rules are in `.claude/rules/docs.md`.
+What we build and for whom, how the product works today, why it was built this way, and the plans for what's being built now. The full rules are in `.claude/rules/docs.md`.
 
 | Folder                 | What's in it                                                |
 | ---------------------- | ----------------------------------------------------------- |
+| `product/`             | The product PRD: what we build, for whom and why            |
 | `system/features/`     | What the product does today, one file per capability        |
 | `system/architecture/` | How the system works today                                  |
 | `adr/`                 | Decisions and why we made them, one file each               |
 | `planned/<feature>/`   | The plan for a feature being built (deleted when it's done) |
 | `planned/_template/`   | Templates for those plans                                   |
+
+The data model lives in `apps/api/prisma/schema.prisma`. The full SQL, a DBML file and the ERD are generated from it into [`apps/api/prisma/schema-docs/`](../apps/api/prisma/schema-docs/erd.md) with `pnpm db:docs`.
 
 ## Building a feature
 

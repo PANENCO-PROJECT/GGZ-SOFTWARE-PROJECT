@@ -25,7 +25,7 @@ Use the `grilling` skill on the idea until you and the user agree on:
 - the rules and edge cases (what happens when..., who may...)
 - what is out of scope, and why
 
-Look at the code and `docs/system/` first, so you only ask what they can't tell you.
+Look at the code, `docs/product/product-prd.md` and `docs/system/` first, so you only ask what they can't tell you.
 
 ## 2. PRD
 

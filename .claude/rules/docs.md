@@ -9,6 +9,7 @@ paths:
 
 | Folder                      | What it holds                                                                     | Lifetime                                    |
 | --------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- |
+| `docs/product/`             | The product PRD (`product-prd.md`): what we build, for whom and why, all features | Living, updated when the scope changes      |
 | `docs/planned/<feature>/`   | The plan for one feature that is being built: PRD, architecture, slices           | Temporary: deleted when the feature is done |
 | `docs/planned/_template/`   | The templates `spec-epic` copies                                                  | Permanent                                   |
 | `docs/system/features/`     | What the product does **today**, one file per capability (`login.md`, `notes.md`) | Living, always current                      |
@@ -25,14 +26,24 @@ No other folders. Research and notes that don't fit go nowhere: summarize what m
 
 Plan first when a change needs more than about two slices of work, adds a database table or changes one, or adds a new flow for users. A smaller change skips planning: build it, and update `docs/system/features/` in the same commit if what the product does changed.
 
+## The product PRD: the whole product
+
+`docs/product/product-prd.md` describes the product as a whole, from the user's point of view. It is the one place for what every feature shares, so feature PRDs don't repeat it. Sections: context and problem, target users, vision and positioning, scope per phase, out of scope (each with a reason), the main user story of each feature, AI features and their limits, privacy and GDPR, success metrics, feature overview with dependencies, and open questions.
+
+Same writing rules as a feature PRD (plain words, no technical terms, testable rules), but it may be longer: about 250 lines at most. Update it when the scope changes; Git keeps the earlier versions. A feature PRD links to it for target users, product-wide success metrics and product-wide privacy rules instead of repeating them.
+
 ## The PRD: what and why
 
 `<feature>-prd.md` is written from the user's point of view, for someone who doesn't code. About 150 lines at most. Sections:
 
 - **Context**: what is missing or painful today, for whom, and why it matters. The most important section.
-- **Users**: who does what. Plain nouns (admin, customer, team member).
+- **Users**: one sentence naming the target group (the ICP from the product PRD), then who does what. Plain nouns (admin, customer, team member).
+- **User stories**: one per thing a user wants from this feature, as "As a <user>, I want <action>, so that <reason>."
+- **Scope**: what the feature delivers in each phase of the product PRD's scope.
 - **Flow**: the steps a user takes, as a numbered list (one action or decision per step), plus a Mermaid `flowchart` of the same steps.
 - **Rules**: the conditions, limits and edge cases, grouped under short headings per action. Every rule is testable ("Only the person who wrote a note can edit it"), not vague ("booking should be easy").
+- **AI and privacy**: in plain words, what the AI does in this feature and what the user sees of it (labels, sources, approval), which personal or health data the feature touches, and which consent or legal protection applies. Write "No AI" when the feature has none, but still name the data it touches.
+- **Success metrics**: 2 to 4 measurable metrics with a target, specific to this feature, each tied to a layer of the product PRD's success metrics.
 - **Out of scope**: what we decided not to do, each with a one-line reason.
 - **Open questions**: functional questions still to answer.
 
