@@ -13,3 +13,7 @@ apps/api/openapi.json
 apps/api/src/generated
 packages/api-sdk/src/generated
 .pnpm-store
+
+# Local M1/M2 discovery inputs (never commit - contains respondent context)
+.local-context/
+desktop.ini
