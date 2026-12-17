@@ -13,6 +13,7 @@
     "generate:sdk": "node dist/scripts/generate-openapi.js",
     "db:migrate": "prisma migrate deploy",
     "db:migration": "prisma generate && prisma migrate dev",
+    "db:docs": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script -o prisma/schema-docs/schema.sql && tsx prisma/generate-schema-docs.ts",
     "db:seed": "prisma db seed"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@app/eslint-config": "workspace:*",
     "@app/typescript-config": "workspace:*",
+    "@dbml/core": "13.1.1",
     "@nestjs/cli": "^12.0.11",
     "@nestjs/schematics": "^12.0.12",
     "@nestjs/testing": "^12.3.2",

@@ -13,17 +13,18 @@ datasource db {
 // Add your own models underneath.
 
 model User {
-  id              String    @id
+  id              String              @id
   name            String
-  email           String    @unique
+  email           String              @unique
   emailVerified   Boolean
   image           String?
-  username        String?   @unique
+  username        String?             @unique
   displayUsername String?
   createdAt       DateTime
   updatedAt       DateTime
   sessions        Session[]
   accounts        Account[]
+  membership      PracticeMembership?
 
   @@map("user")
 }
@@ -73,4 +74,419 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// ─── Practice and access ───────────────────────────────────────────────────
+
+enum Profession {
+  CLINICAL_PSYCHOLOGIST
+  CLINICAL_ORTHOPEDAGOGUE
+}
+
+model Practice {
+  id          String               @id @default(uuid())
+  name        String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  memberships PracticeMembership[]
+  clients     Client[]
+
+  @@map("practice")
+}
+
+model PracticeMembership {
+  id                 String             @id @default(uuid())
+  practiceId         String
+  practice           Practice           @relation(fields: [practiceId], references: [id])
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id])
+  isPractitioner     Boolean            @default(false)
+  isPracticeAdmin    Boolean            @default(false)
+  profession         Profession?
+  isWugRecognized    Boolean            @default(false)
+  mustChangePassword Boolean            @default(true)
+  deactivatedAt      DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  careRelationships  CareRelationship[]
+  timelineEntries    TimelineEntry[]
+  consentsRecorded   InformedConsent[]
+  reportsAuthored    Report[]           @relation("ReportAuthor")
+  reportsApproved    Report[]           @relation("ReportApprover")
+  reportTemplates    ReportTemplate[]
+  reportRevisions    ReportRevision[]
+  aiAuditLogs        AiAuditLog[]
+
+  @@index([practiceId])
+  @@map("practice_membership")
+}
+
+model CareRelationship {
+  id             String             @id @default(uuid())
+  practitionerId String
+  practitioner   PracticeMembership @relation(fields: [practitionerId], references: [id])
+  clientId       String
+  client         Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now())
+
+  @@unique([practitionerId, clientId])
+  @@index([clientId])
+  @@map("care_relationship")
+}
+
+// ─── Client ────────────────────────────────────────────────────────────────
+
+enum MinorCompetenceStatus {
+  ADULT
+  COMPETENT
+  NOT_COMPETENT
+  NOT_ASSESSED
+}
+
+enum NamingStyle {
+  FIRST_NAME
+  CLIENT_LABEL
+}
+
+enum RelatedPersonRole {
+  PARENT
+  GUARDIAN
+  GP
+  SCHOOL
+  OTHER_REFERRER
+}
+
+model Client {
+  id                              String                @id @default(uuid())
+  practiceId                      String
+  practice                        Practice              @relation(fields: [practiceId], references: [id])
+  firstName                       String
+  lastName                        String
+  birthDate                       DateTime              @db.Date
+  // Stored encrypted by the API: the national registry number identifies a person on its own.
+  nationalRegistryNumberEncrypted String?
+  minorCompetence                 MinorCompetenceStatus
+  minorCompetenceAssessedAt       DateTime?
+  namingStyle                     NamingStyle           @default(FIRST_NAME)
+  archivedAt                      DateTime?
+  createdAt                       DateTime              @default(now())
+  updatedAt                       DateTime              @updatedAt
+  careRelationships               CareRelationship[]
+  relatedPersons                  RelatedPerson[]
+  consents                        InformedConsent[]
+  timelineEntries                 TimelineEntry[]
+  reports                         Report[]
+  aiAuditLogs                     AiAuditLog[]
+
+  @@index([practiceId])
+  @@map("client")
+}
+
+model RelatedPerson {
+  id            String            @id @default(uuid())
+  clientId      String
+  client        Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  role          RelatedPersonRole
+  name          String
+  organisation  String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  consentsGiven InformedConsent[]
+
+  @@index([clientId])
+  @@map("related_person")
+}
+
+enum ConsentType {
+  AI_PROCESSING
+  SHARING
+}
+
+enum ConsentStatus {
+  GIVEN
+  REFUSED
+  WITHDRAWN
+}
+
+enum ConsentGiver {
+  CLIENT
+  LEGAL_GUARDIAN
+}
+
+// One row per decision, so the history stays visible. The latest AI_PROCESSING row is the current status.
+model InformedConsent {
+  id           String             @id @default(uuid())
+  clientId     String
+  client       Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  type         ConsentType
+  status       ConsentStatus
+  givenBy      ConsentGiver
+  guardianId   String?
+  guardian     RelatedPerson?     @relation(fields: [guardianId], references: [id])
+  reportId     String?            @unique
+  report       Report?            @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  decidedOn    DateTime           @db.Date
+  recordedById String
+  recordedBy   PracticeMembership @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime           @default(now())
+
+  @@index([clientId, type])
+  @@map("informed_consent")
+}
+
+// ─── Timeline ──────────────────────────────────────────────────────────────
+
+enum TimelineEntryType {
+  SESSION_NOTE
+  EMAIL
+  SMS
+  PHONE_NOTE
+  DOCUMENT
+  OTHER
+}
+
+enum InputMode {
+  MANUAL
+  DOCUMENT_UPLOAD
+  HANDWRITING_PHOTO
+}
+
+model TimelineEntry {
+  id                     String             @id @default(uuid())
+  clientId               String
+  client                 Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  authorId               String
+  author                 PracticeMembership @relation(fields: [authorId], references: [id])
+  type                   TimelineEntryType
+  inputMode              InputMode
+  occurredOn             DateTime           @db.Date
+  sessionNumber          Int?
+  content                String
+  containsThirdPartyData Boolean            @default(false)
+  // Null while a handwriting transcription waits for the practitioner's check.
+  confirmedAt            DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  attachments            Attachment[]
+  reportSources          ReportSource[]
+  citations              SourceCitation[]
+  aiAuditLogs            AiAuditLog[]
+
+  @@index([clientId, occurredOn])
+  @@map("timeline_entry")
+}
+
+model Attachment {
+  id              String        @id @default(uuid())
+  timelineEntryId String
+  timelineEntry   TimelineEntry @relation(fields: [timelineEntryId], references: [id], onDelete: Cascade)
+  fileName        String
+  mimeType        String
+  sizeBytes       Int
+  storageKey      String        @unique
+  position        Int
+  createdAt       DateTime      @default(now())
+
+  @@index([timelineEntryId])
+  @@map("attachment")
+}
+
+// ─── Reports ───────────────────────────────────────────────────────────────
+
+enum RecipientType {
+  CLIENT_OR_PARENTS
+  SCHOOL_CLB
+  GP_REFERRER
+}
+
+enum Addressee {
+  CLIENT
+  PARENTS
+}
+
+enum ReportStatus {
+  DRAFT
+  APPROVED
+}
+
+// A template without owner is one of the standard templates.
+model ReportTemplate {
+  id            String              @id @default(uuid())
+  ownerId       String?
+  owner         PracticeMembership? @relation(fields: [ownerId], references: [id])
+  name          String
+  recipientType RecipientType
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  sections      TemplateSection[]
+  reports       Report[]
+
+  @@index([ownerId])
+  @@map("report_template")
+}
+
+model TemplateSection {
+  id         String         @id @default(uuid())
+  templateId String
+  template   ReportTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title      String
+  position   Int
+
+  @@index([templateId])
+  @@map("template_section")
+}
+
+model Report {
+  id             String              @id @default(uuid())
+  clientId       String
+  client         Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  authorId       String
+  author         PracticeMembership  @relation("ReportAuthor", fields: [authorId], references: [id])
+  templateId     String?
+  template       ReportTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  recipientType  RecipientType
+  addressee      Addressee?
+  namingStyle    NamingStyle
+  status         ReportStatus        @default(DRAFT)
+  periodFrom     DateTime?           @db.Date
+  periodTo       DateTime?           @db.Date
+  approvedAt     DateTime?
+  approvedById   String?
+  approvedBy     PracticeMembership? @relation("ReportApprover", fields: [approvedById], references: [id])
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  sections       ReportSection[]
+  sources        ReportSource[]
+  revisions      ReportRevision[]
+  sharingConsent InformedConsent?
+  aiAuditLogs    AiAuditLog[]
+
+  @@index([clientId])
+  @@map("report")
+}
+
+model ReportSource {
+  reportId                      String
+  report                        Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  timelineEntryId               String
+  timelineEntry                 TimelineEntry @relation(fields: [timelineEntryId], references: [id], onDelete: Restrict)
+  includedDespiteThirdPartyData Boolean       @default(false)
+
+  @@id([reportId, timelineEntryId])
+  @@index([timelineEntryId])
+  @@map("report_source")
+}
+
+model ReportSection {
+  id         String            @id @default(uuid())
+  reportId   String
+  report     Report            @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  title      String
+  position   Int
+  paragraphs ReportParagraph[]
+
+  @@index([reportId])
+  @@map("report_section")
+}
+
+model ReportParagraph {
+  id        String           @id @default(uuid())
+  sectionId String
+  section   ReportSection    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  position  Int
+  text      String
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  citations SourceCitation[]
+  revisions ReportRevision[]
+
+  @@index([sectionId])
+  @@map("report_paragraph")
+}
+
+model SourceCitation {
+  paragraphId     String
+  paragraph       ReportParagraph @relation(fields: [paragraphId], references: [id], onDelete: Cascade)
+  timelineEntryId String
+  timelineEntry   TimelineEntry   @relation(fields: [timelineEntryId], references: [id], onDelete: Restrict)
+
+  @@id([paragraphId, timelineEntryId])
+  @@index([timelineEntryId])
+  @@map("source_citation")
+}
+
+// One row per instruction. previousContent holds the sections, paragraphs and citations from before, so it can be undone.
+model ReportRevision {
+  id              String             @id @default(uuid())
+  reportId        String
+  report          Report             @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  paragraphId     String?
+  paragraph       ReportParagraph?   @relation(fields: [paragraphId], references: [id], onDelete: SetNull)
+  instruction     String
+  previousContent Json
+  createdById     String
+  createdBy       PracticeMembership @relation(fields: [createdById], references: [id])
+  aiAuditLogId    String?            @unique
+  aiAuditLog      AiAuditLog?        @relation(fields: [aiAuditLogId], references: [id])
+  createdAt       DateTime           @default(now())
+
+  @@index([reportId])
+  @@map("report_revision")
+}
+
+// ─── AI ────────────────────────────────────────────────────────────────────
+// No embeddings: the AI only gets the sources the practitioner picks, and search is by word.
+// The list of replaced names lives only in memory during one AI call, so it is never stored.
+
+enum AiAction {
+  TRANSCRIBE_HANDWRITING
+  DRAFT_REPORT
+  REVISE_REPORT
+}
+
+enum AiRunStatus {
+  SUCCEEDED
+  FAILED
+}
+
+model PromptTemplate {
+  id          String       @id @default(uuid())
+  key         String
+  version     Int
+  body        String
+  createdAt   DateTime     @default(now())
+  aiAuditLogs AiAuditLog[]
+
+  @@unique([key, version])
+  @@map("prompt_template")
+}
+
+// Never stores prompt or response text: only what happened, so it holds no names or health data.
+model AiAuditLog {
+  id                      String             @id @default(uuid())
+  action                  AiAction
+  status                  AiRunStatus
+  userId                  String
+  user                    PracticeMembership @relation(fields: [userId], references: [id])
+  clientId                String?
+  client                  Client?            @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  timelineEntryId         String?
+  timelineEntry           TimelineEntry?     @relation(fields: [timelineEntryId], references: [id], onDelete: SetNull)
+  reportId                String?
+  report                  Report?            @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  promptTemplateId        String
+  promptTemplate          PromptTemplate     @relation(fields: [promptTemplateId], references: [id])
+  model                   String
+  region                  String
+  replacedIdentifierCount Int                @default(0)
+  inputTokens             Int?
+  outputTokens            Int?
+  durationMs              Int?
+  errorCode               String?
+  createdAt               DateTime           @default(now())
+  revision                ReportRevision?
+
+  @@index([clientId])
+  @@index([userId, createdAt])
+  @@map("ai_audit_log")
 }
