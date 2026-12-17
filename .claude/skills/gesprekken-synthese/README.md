@@ -1,0 +1,3 @@
+# gesprekken-synthese
+
+Deze skill scant respondent-submappen in `2. M2 (tussenstappen)/Antwoorden Gesprekken/` op uitgeschreven gesprekstranscripties (`.md`) en negeert de audiobronbestanden (met een waarschuwing als ergens wel audio maar nog geen transcriptie staat). Op basis van alle transcripties herberekent ze volledig het feitelijke synthesebestand `Synthese Antwoorden Gesprekken.md` met gewogen thema's, letterlijke citaten uit de gesprekken, een software-/rollenoverzicht en een compacte kerninzichten-bijlage. De skill blijft strikt binnen deze map en filtert alle achternamen, e-mailadressen en telefoonnummers uit de synthese.

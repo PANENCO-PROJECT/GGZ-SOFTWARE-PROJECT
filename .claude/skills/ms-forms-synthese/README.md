@@ -1,0 +1,3 @@
+# ms-forms-synthese
+
+Deze skill verwerkt de Microsoft Forms Excel-export (`.xlsx`) in `2. M2 (tussenstappen)/Antwoorden MS Forms/` en splitst nieuwe respondenten automatisch op naar individuele Markdown-fiches (`R#<id> - <Voornaam Naam>.md`) in Map 1 (*opvolging*) of Map 2 (*geen opvolging*). Vervolgens herberekent ze volledig het feitelijke synthesebestand `Synthese Antwoorden MS Forms.md` met exacte tellingen, unieke praktijken, kruisanalyses, gewogen thema's en een *Laatste update*-overzicht. De skill blijft strikt binnen deze map en laat achternamen, e-mailadressen en telefoonnummers weg uit de synthese.

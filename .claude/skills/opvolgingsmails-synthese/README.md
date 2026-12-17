@@ -1,0 +1,3 @@
+# opvolgingsmails-synthese
+
+Deze skill scant respondent-submappen in `2. M2 (tussenstappen)/Antwoorden Opvolgingsmails/` op onverwerkte of nieuw toegevoegde screenshots van opvolgvragen en antwoorden, en zet die visueel om naar een geordende `<Naam Respondent>.md` per submap (terwijl de originele screenshots als archief bewaard blijven). Daarna herberekent ze volledig het feitelijke synthesebestand `Synthese Antwoorden Opvolgingsmails.md` met gewogen thema's, concrete cijfers/workarounds, citaten en een Q&A-bijlage. De skill werkt uitsluitend binnen deze map en gebruikt in de synthese enkel beperkte traceerbaarheid zonder achternamen, e-mails of telefoonnummers.
