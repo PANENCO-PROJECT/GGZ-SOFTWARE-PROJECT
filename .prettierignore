@@ -5,3 +5,4 @@ pnpm-lock.yaml
 **/openapi.json
 **/migrations
 .pnpm-store
+apps/api/prisma/schema-docs

@@ -1,0 +1,509 @@
+Enum "Profession" {
+  "CLINICAL_PSYCHOLOGIST"
+  "CLINICAL_ORTHOPEDAGOGUE"
+}
+
+Enum "MinorCompetenceStatus" {
+  "ADULT"
+  "COMPETENT"
+  "NOT_COMPETENT"
+  "NOT_ASSESSED"
+}
+
+Enum "NamingStyle" {
+  "FIRST_NAME"
+  "CLIENT_LABEL"
+}
+
+Enum "RelatedPersonRole" {
+  "PARENT"
+  "GUARDIAN"
+  "GP"
+  "SCHOOL"
+  "OTHER_REFERRER"
+}
+
+Enum "ConsentType" {
+  "AI_PROCESSING"
+  "SHARING"
+}
+
+Enum "ConsentStatus" {
+  "GIVEN"
+  "REFUSED"
+  "WITHDRAWN"
+}
+
+Enum "ConsentGiver" {
+  "CLIENT"
+  "LEGAL_GUARDIAN"
+}
+
+Enum "TimelineEntryType" {
+  "SESSION_NOTE"
+  "EMAIL"
+  "SMS"
+  "PHONE_NOTE"
+  "DOCUMENT"
+  "OTHER"
+}
+
+Enum "InputMode" {
+  "MANUAL"
+  "DOCUMENT_UPLOAD"
+  "HANDWRITING_PHOTO"
+}
+
+Enum "RecipientType" {
+  "CLIENT_OR_PARENTS"
+  "SCHOOL_CLB"
+  "GP_REFERRER"
+}
+
+Enum "Addressee" {
+  "CLIENT"
+  "PARENTS"
+}
+
+Enum "ReportStatus" {
+  "DRAFT"
+  "APPROVED"
+}
+
+Enum "AiAction" {
+  "TRANSCRIBE_HANDWRITING"
+  "DRAFT_REPORT"
+  "REVISE_REPORT"
+}
+
+Enum "AiRunStatus" {
+  "SUCCEEDED"
+  "FAILED"
+}
+
+Table "user" {
+  "id" TEXT [not null]
+  "name" TEXT [not null]
+  "email" TEXT [not null]
+  "emailVerified" BOOLEAN [not null]
+  "image" TEXT
+  "username" TEXT
+  "displayUsername" TEXT
+  "createdAt" TIMESTAMP(3) [not null]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "user_pkey"]
+    email [unique, name: "user_email_key"]
+    username [unique, name: "user_username_key"]
+  }
+}
+
+Table "session" {
+  "id" TEXT [not null]
+  "expiresAt" TIMESTAMP(3) [not null]
+  "token" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null]
+  "updatedAt" TIMESTAMP(3) [not null]
+  "ipAddress" TEXT
+  "userAgent" TEXT
+  "userId" TEXT [not null]
+
+  Indexes {
+    id [pk, name: "session_pkey"]
+    token [unique, name: "session_token_key"]
+    userId [name: "session_userId_idx"]
+  }
+}
+
+Table "account" {
+  "id" TEXT [not null]
+  "accountId" TEXT [not null]
+  "providerId" TEXT [not null]
+  "userId" TEXT [not null]
+  "accessToken" TEXT
+  "refreshToken" TEXT
+  "idToken" TEXT
+  "accessTokenExpiresAt" TIMESTAMP(3)
+  "refreshTokenExpiresAt" TIMESTAMP(3)
+  "scope" TEXT
+  "password" TEXT
+  "createdAt" TIMESTAMP(3) [not null]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "account_pkey"]
+    userId [name: "account_userId_idx"]
+  }
+}
+
+Table "verification" {
+  "id" TEXT [not null]
+  "identifier" TEXT [not null]
+  "value" TEXT [not null]
+  "expiresAt" TIMESTAMP(3) [not null]
+  "createdAt" TIMESTAMP(3)
+  "updatedAt" TIMESTAMP(3)
+
+  Indexes {
+    id [pk, name: "verification_pkey"]
+    identifier [name: "verification_identifier_idx"]
+  }
+}
+
+Table "practice" {
+  "id" TEXT [not null]
+  "name" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "practice_pkey"]
+  }
+}
+
+Table "practice_membership" {
+  "id" TEXT [not null]
+  "practiceId" TEXT [not null]
+  "userId" TEXT [not null]
+  "isPractitioner" BOOLEAN [not null, default: false]
+  "isPracticeAdmin" BOOLEAN [not null, default: false]
+  "profession" Profession
+  "isWugRecognized" BOOLEAN [not null, default: false]
+  "mustChangePassword" BOOLEAN [not null, default: true]
+  "deactivatedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "practice_membership_pkey"]
+    userId [unique, name: "practice_membership_userId_key"]
+    practiceId [name: "practice_membership_practiceId_idx"]
+  }
+}
+
+Table "care_relationship" {
+  "id" TEXT [not null]
+  "practitionerId" TEXT [not null]
+  "clientId" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    id [pk, name: "care_relationship_pkey"]
+    clientId [name: "care_relationship_clientId_idx"]
+    (practitionerId, clientId) [unique, name: "care_relationship_practitionerId_clientId_key"]
+  }
+}
+
+Table "client" {
+  "id" TEXT [not null]
+  "practiceId" TEXT [not null]
+  "firstName" TEXT [not null]
+  "lastName" TEXT [not null]
+  "birthDate" DATE [not null]
+  "nationalRegistryNumberEncrypted" TEXT
+  "minorCompetence" MinorCompetenceStatus [not null]
+  "minorCompetenceAssessedAt" TIMESTAMP(3)
+  "namingStyle" NamingStyle [not null, default: 'FIRST_NAME']
+  "archivedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "client_pkey"]
+    practiceId [name: "client_practiceId_idx"]
+  }
+}
+
+Table "related_person" {
+  "id" TEXT [not null]
+  "clientId" TEXT [not null]
+  "role" RelatedPersonRole [not null]
+  "name" TEXT [not null]
+  "organisation" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "related_person_pkey"]
+    clientId [name: "related_person_clientId_idx"]
+  }
+}
+
+Table "informed_consent" {
+  "id" TEXT [not null]
+  "clientId" TEXT [not null]
+  "type" ConsentType [not null]
+  "status" ConsentStatus [not null]
+  "givenBy" ConsentGiver [not null]
+  "guardianId" TEXT
+  "reportId" TEXT
+  "decidedOn" DATE [not null]
+  "recordedById" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    id [pk, name: "informed_consent_pkey"]
+    reportId [unique, name: "informed_consent_reportId_key"]
+    (clientId, type) [name: "informed_consent_clientId_type_idx"]
+  }
+}
+
+Table "timeline_entry" {
+  "id" TEXT [not null]
+  "clientId" TEXT [not null]
+  "authorId" TEXT [not null]
+  "type" TimelineEntryType [not null]
+  "inputMode" InputMode [not null]
+  "occurredOn" DATE [not null]
+  "sessionNumber" INTEGER
+  "content" TEXT [not null]
+  "containsThirdPartyData" BOOLEAN [not null, default: false]
+  "confirmedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "timeline_entry_pkey"]
+    (clientId, occurredOn) [name: "timeline_entry_clientId_occurredOn_idx"]
+  }
+}
+
+Table "attachment" {
+  "id" TEXT [not null]
+  "timelineEntryId" TEXT [not null]
+  "fileName" TEXT [not null]
+  "mimeType" TEXT [not null]
+  "sizeBytes" INTEGER [not null]
+  "storageKey" TEXT [not null]
+  "position" INTEGER [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    id [pk, name: "attachment_pkey"]
+    storageKey [unique, name: "attachment_storageKey_key"]
+    timelineEntryId [name: "attachment_timelineEntryId_idx"]
+  }
+}
+
+Table "report_template" {
+  "id" TEXT [not null]
+  "ownerId" TEXT
+  "name" TEXT [not null]
+  "recipientType" RecipientType [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "report_template_pkey"]
+    ownerId [name: "report_template_ownerId_idx"]
+  }
+}
+
+Table "template_section" {
+  "id" TEXT [not null]
+  "templateId" TEXT [not null]
+  "title" TEXT [not null]
+  "position" INTEGER [not null]
+
+  Indexes {
+    id [pk, name: "template_section_pkey"]
+    templateId [name: "template_section_templateId_idx"]
+  }
+}
+
+Table "report" {
+  "id" TEXT [not null]
+  "clientId" TEXT [not null]
+  "authorId" TEXT [not null]
+  "templateId" TEXT
+  "recipientType" RecipientType [not null]
+  "addressee" Addressee
+  "namingStyle" NamingStyle [not null]
+  "status" ReportStatus [not null, default: 'DRAFT']
+  "periodFrom" DATE
+  "periodTo" DATE
+  "approvedAt" TIMESTAMP(3)
+  "approvedById" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "report_pkey"]
+    clientId [name: "report_clientId_idx"]
+  }
+}
+
+Table "report_source" {
+  "reportId" TEXT [not null]
+  "timelineEntryId" TEXT [not null]
+  "includedDespiteThirdPartyData" BOOLEAN [not null, default: false]
+
+  Indexes {
+    (reportId, timelineEntryId) [pk, name: "report_source_pkey"]
+    timelineEntryId [name: "report_source_timelineEntryId_idx"]
+  }
+}
+
+Table "report_section" {
+  "id" TEXT [not null]
+  "reportId" TEXT [not null]
+  "title" TEXT [not null]
+  "position" INTEGER [not null]
+
+  Indexes {
+    id [pk, name: "report_section_pkey"]
+    reportId [name: "report_section_reportId_idx"]
+  }
+}
+
+Table "report_paragraph" {
+  "id" TEXT [not null]
+  "sectionId" TEXT [not null]
+  "position" INTEGER [not null]
+  "text" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  Indexes {
+    id [pk, name: "report_paragraph_pkey"]
+    sectionId [name: "report_paragraph_sectionId_idx"]
+  }
+}
+
+Table "source_citation" {
+  "paragraphId" TEXT [not null]
+  "timelineEntryId" TEXT [not null]
+
+  Indexes {
+    (paragraphId, timelineEntryId) [pk, name: "source_citation_pkey"]
+    timelineEntryId [name: "source_citation_timelineEntryId_idx"]
+  }
+}
+
+Table "report_revision" {
+  "id" TEXT [not null]
+  "reportId" TEXT [not null]
+  "paragraphId" TEXT
+  "instruction" TEXT [not null]
+  "previousContent" JSONB [not null]
+  "createdById" TEXT [not null]
+  "aiAuditLogId" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    id [pk, name: "report_revision_pkey"]
+    aiAuditLogId [unique, name: "report_revision_aiAuditLogId_key"]
+    reportId [name: "report_revision_reportId_idx"]
+  }
+}
+
+Table "prompt_template" {
+  "id" TEXT [not null]
+  "key" TEXT [not null]
+  "version" INTEGER [not null]
+  "body" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    id [pk, name: "prompt_template_pkey"]
+    (key, version) [unique, name: "prompt_template_key_version_key"]
+  }
+}
+
+Table "ai_audit_log" {
+  "id" TEXT [not null]
+  "action" AiAction [not null]
+  "status" AiRunStatus [not null]
+  "userId" TEXT [not null]
+  "clientId" TEXT
+  "timelineEntryId" TEXT
+  "reportId" TEXT
+  "promptTemplateId" TEXT [not null]
+  "model" TEXT [not null]
+  "region" TEXT [not null]
+  "replacedIdentifierCount" INTEGER [not null, default: 0]
+  "inputTokens" INTEGER
+  "outputTokens" INTEGER
+  "durationMs" INTEGER
+  "errorCode" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    id [pk, name: "ai_audit_log_pkey"]
+    clientId [name: "ai_audit_log_clientId_idx"]
+    (userId, createdAt) [name: "ai_audit_log_userId_createdAt_idx"]
+  }
+}
+
+Ref "session_userId_fkey":"user"."id" <? "session"."userId" [update: cascade, delete: cascade]
+
+Ref "account_userId_fkey":"user"."id" <? "account"."userId" [update: cascade, delete: cascade]
+
+Ref "practice_membership_practiceId_fkey":"practice"."id" <? "practice_membership"."practiceId" [update: cascade, delete: restrict]
+
+Ref "practice_membership_userId_fkey":"user"."id" <? "practice_membership"."userId" [update: cascade, delete: restrict]
+
+Ref "care_relationship_practitionerId_fkey":"practice_membership"."id" <? "care_relationship"."practitionerId" [update: cascade, delete: restrict]
+
+Ref "care_relationship_clientId_fkey":"client"."id" <? "care_relationship"."clientId" [update: cascade, delete: cascade]
+
+Ref "client_practiceId_fkey":"practice"."id" <? "client"."practiceId" [update: cascade, delete: restrict]
+
+Ref "related_person_clientId_fkey":"client"."id" <? "related_person"."clientId" [update: cascade, delete: cascade]
+
+Ref "informed_consent_clientId_fkey":"client"."id" <? "informed_consent"."clientId" [update: cascade, delete: cascade]
+
+Ref "informed_consent_guardianId_fkey":"related_person"."id" ?<? "informed_consent"."guardianId" [update: cascade, delete: set null]
+
+Ref "informed_consent_reportId_fkey":"report"."id" ?<? "informed_consent"."reportId" [update: cascade, delete: cascade]
+
+Ref "informed_consent_recordedById_fkey":"practice_membership"."id" <? "informed_consent"."recordedById" [update: cascade, delete: restrict]
+
+Ref "timeline_entry_clientId_fkey":"client"."id" <? "timeline_entry"."clientId" [update: cascade, delete: restrict]
+
+Ref "timeline_entry_authorId_fkey":"practice_membership"."id" <? "timeline_entry"."authorId" [update: cascade, delete: restrict]
+
+Ref "attachment_timelineEntryId_fkey":"timeline_entry"."id" <? "attachment"."timelineEntryId" [update: cascade, delete: cascade]
+
+Ref "report_template_ownerId_fkey":"practice_membership"."id" ?<? "report_template"."ownerId" [update: cascade, delete: set null]
+
+Ref "template_section_templateId_fkey":"report_template"."id" <? "template_section"."templateId" [update: cascade, delete: cascade]
+
+Ref "report_clientId_fkey":"client"."id" <? "report"."clientId" [update: cascade, delete: restrict]
+
+Ref "report_authorId_fkey":"practice_membership"."id" <? "report"."authorId" [update: cascade, delete: restrict]
+
+Ref "report_templateId_fkey":"report_template"."id" ?<? "report"."templateId" [update: cascade, delete: set null]
+
+Ref "report_approvedById_fkey":"practice_membership"."id" ?<? "report"."approvedById" [update: cascade, delete: set null]
+
+Ref "report_source_reportId_fkey":"report"."id" <? "report_source"."reportId" [update: cascade, delete: cascade]
+
+Ref "report_source_timelineEntryId_fkey":"timeline_entry"."id" <? "report_source"."timelineEntryId" [update: cascade, delete: restrict]
+
+Ref "report_section_reportId_fkey":"report"."id" <? "report_section"."reportId" [update: cascade, delete: cascade]
+
+Ref "report_paragraph_sectionId_fkey":"report_section"."id" <? "report_paragraph"."sectionId" [update: cascade, delete: cascade]
+
+Ref "source_citation_paragraphId_fkey":"report_paragraph"."id" <? "source_citation"."paragraphId" [update: cascade, delete: cascade]
+
+Ref "source_citation_timelineEntryId_fkey":"timeline_entry"."id" <? "source_citation"."timelineEntryId" [update: cascade, delete: restrict]
+
+Ref "report_revision_reportId_fkey":"report"."id" <? "report_revision"."reportId" [update: cascade, delete: cascade]
+
+Ref "report_revision_paragraphId_fkey":"report_paragraph"."id" ?<? "report_revision"."paragraphId" [update: cascade, delete: set null]
+
+Ref "report_revision_createdById_fkey":"practice_membership"."id" <? "report_revision"."createdById" [update: cascade, delete: restrict]
+
+Ref "report_revision_aiAuditLogId_fkey":"ai_audit_log"."id" ?<? "report_revision"."aiAuditLogId" [update: cascade, delete: set null]
+
+Ref "ai_audit_log_userId_fkey":"practice_membership"."id" <? "ai_audit_log"."userId" [update: cascade, delete: restrict]
+
+Ref "ai_audit_log_clientId_fkey":"client"."id" ?<? "ai_audit_log"."clientId" [update: cascade, delete: set null]
+
+Ref "ai_audit_log_timelineEntryId_fkey":"timeline_entry"."id" ?<? "ai_audit_log"."timelineEntryId" [update: cascade, delete: set null]
+
+Ref "ai_audit_log_reportId_fkey":"report"."id" ?<? "ai_audit_log"."reportId" [update: cascade, delete: set null]
+
+Ref "ai_audit_log_promptTemplateId_fkey":"prompt_template"."id" <? "ai_audit_log"."promptTemplateId" [update: cascade, delete: restrict]

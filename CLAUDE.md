@@ -94,7 +94,8 @@ run commands in PowerShell.
 - After changing an API endpoint: `pnpm generate:sdk` (refreshes the typed client the website uses).
 - After changing `apps/api/prisma/schema.prisma`: `pnpm db:migration --name <what-changed>`. It
   regenerates the Prisma client and creates the migration (Prisma 7's `migrate dev` alone does
-  not regenerate the client).
+  not regenerate the client). Then `pnpm db:docs`: it regenerates the full SQL, the DBML and the
+  ERD in `apps/api/prisma/schema-docs/` (the "Database schema" deliverable). Commit them too.
 - Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test` (tests need the database running).
 
 ## Windows notes
